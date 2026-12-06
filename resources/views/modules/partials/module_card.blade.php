@@ -1,8 +1,8 @@
 <div class="module-card col-sm-10 col-md-8 @if (!empty($module['active'])) active @elseif (empty($module['installed'])) not-installed @endif" id="module-{{ $module['alias'] }}" data-alias="{{ $module['alias'] }}">
 	@if (!empty($module['img']))
-		<img src="{{ $module['img'] }}" />
+		<img src="{{ $module['img'] }}" style="border-radius: 50%; object-fit: cover;" alt="" />
 	@else
-		<img src="{{ App\Module::IMG_DEFAULT }}" />
+		<img src="{{ App\Module::IMG_DEFAULT }}" style="border-radius: 50%; object-fit: cover;" alt="" />
 	@endif
 	<div class="module-wrap">
 	    <h4>{{ App\Module::formatName($module['name']) }}@if (empty($module['installed'])) <span class="label label-lightgrey">{{ __('Not Installed') }}</span>@elseif (empty($module['active'])) <span class="label label-lightgrey">{{ __('Inactive') }}</span>@else <span class="label label-success">{{ __('Active') }}</span>@endif</h4>
