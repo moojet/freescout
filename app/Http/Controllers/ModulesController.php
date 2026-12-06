@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Misc\ReplyRabbitModuleLicenses;
 use App\Misc\WpApi;
 use Illuminate\Http\Request;
 //use Nwidart\Modules\Traits\CanClearModulesCache;
@@ -59,6 +60,7 @@ class ModulesController extends Controller
         \Module::clearCache();
         $modules = \Module::all();
         foreach ($modules as $module) {
+            $uses_replyrabbit_license = ReplyRabbitModuleLicenses::handles($module->getAlias());
             $module_data = [
                 'alias'                        => $module->getAlias(),
                 'name'                         => $module->getName(),
@@ -75,7 +77,9 @@ class ModulesController extends Controller
                 'active'                       => $module->active(), //\App\Module::isActive($module->getAlias()),
                 'installed'                    => true,
                 'activated'                    => \App\Module::isLicenseActivated($module->getAlias(), $module->get('authorUrl')),
-                'license'                      => \App\Module::getLicense($module->getAlias()),
+                'license'                      => $uses_replyrabbit_license ? '' : \App\Module::getLicense($module->getAlias()),
+                'replyrabbit_license'          => $uses_replyrabbit_license && $module->active()
+                    ? ReplyRabbitModuleLicenses::card($module->getAlias()) : [],
                 // Update configuration for third party modules
                 'latestVersionNumberUrl'       => $module->get('latestVersionUrl'),
                 'latestVersionZipUrl'          => $module->get('latestVersionZipUrl'),
@@ -101,8 +105,11 @@ class ModulesController extends Controller
                 // Remove modules without aliases
                 if (empty($dir_module['alias'])) {
                     unset($modules_directory[$i_dir]);
+                    continue;
                 }
-                $all_modules[$dir_module['alias']] = $dir_module['name'];
+                if (!ReplyRabbitModuleLicenses::handles($dir_module['alias'])) {
+                    $all_modules[$dir_module['alias']] = $dir_module['name'];
+                }
                 foreach ($installed_modules as $i_installed => $module) {
                     if ($dir_module['alias'] == $module['alias']) {
                         // Set image from director
@@ -198,7 +205,7 @@ class ModulesController extends Controller
         // Sort all modules.
         asort($all_modules);
 
-        return view('modules/modules', [
+        return response()->view('modules/modules', [
             'installed_modules' => $installed_modules,
             'modules_directory' => $modules_directory,
             'third_party_modules' => $third_party_modules,
@@ -206,7 +213,33 @@ class ModulesController extends Controller
             'updates_available' => $updates_available,
             'all_modules'       => $all_modules,
             'invalid_symlinks'  => $invalid_symlinks,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Save or remove a connector's license from its installed module card.
+     */
+    public function connectorLicense(Request $request, string $alias, string $action)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $module = \Module::findByAlias($alias);
+        abort_unless($module && $module->active(), 404);
+
+        $key = '';
+        if ($action === 'save') {
+            $input = $request->input('license_key');
+            $key = is_string($input) ? trim($input) : '';
+            if ($key === '' || strlen($key) > 500) {
+                return redirect()->route('modules', [], 303)->with('flash_error_floating', __('Invalid license key'));
+            }
+        }
+
+        ReplyRabbitModuleLicenses::saveConnectorKey($alias, $key);
+
+        return redirect()->route('modules', [], 303)->with(
+            'flash_success_floating',
+            $action === 'save' ? __('License key saved.') : __('License key removed.')
+        );
     }
 
     /**
@@ -218,6 +251,13 @@ class ModulesController extends Controller
             'status' => 'error',
             'msg'    => '', // this is error message
         ];
+
+        if (in_array($request->action, ['install', 'activate_license', 'deactivate_license'], true)
+            && ReplyRabbitModuleLicenses::handles($request->alias)) {
+            $response['msg'] = __('Manage this license from the module card.');
+
+            return response()->json($response);
+        }
 
         switch ($request->action) {
 

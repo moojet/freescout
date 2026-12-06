@@ -111,6 +111,11 @@ Route::post('/translations/download', ['uses' => 'TranslateController@postDownlo
 // There is a /public/modules folder, so route must have a different name
 Route::get('/modules/list', ['uses' => 'ModulesController@modules', 'middleware' => ['auth', 'roles'], 'roles' => ['admin']])->name('modules');
 Route::post('/modules/ajax', ['uses' => 'ModulesController@ajax', 'laroute' => true, 'middleware' => ['auth', 'roles'], 'roles' => ['admin']])->name('modules.ajax');
+Route::post('/modules/connector-license/{alias}/{action}', [
+    'uses' => 'ModulesController@connectorLicense',
+    'middleware' => ['auth', 'roles', 'throttle:20,1'],
+    'roles' => ['admin'],
+])->where(['alias' => '[a-z]+', 'action' => 'save|remove'])->name('modules.connector-license');
 
 // System
 Route::get('/system/status', ['uses' => 'SystemController@status', 'middleware' => ['auth', 'roles'], 'roles' => ['admin']])->name('system');
