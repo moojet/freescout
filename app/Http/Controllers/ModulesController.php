@@ -105,9 +105,8 @@ class ModulesController extends Controller
                 $all_modules[$dir_module['alias']] = $dir_module['name'];
                 foreach ($installed_modules as $i_installed => $module) {
                     if ($dir_module['alias'] == $module['alias']) {
-                        if (empty($module['img']) && !empty($dir_module['img'])) {
-                            $installed_modules[$i_installed]['img'] = $dir_module['img'];
-                        }
+                        // Set image from director
+                        $installed_modules[$i_installed]['img'] = $dir_module['img'];
                         // Remove installed modules from modules directory.
                         unset($modules_directory[$i_dir]);
 

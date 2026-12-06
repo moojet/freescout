@@ -1,12 +1,8 @@
 <div class="module-card col-sm-10 col-md-8 @if (!empty($module['active'])) active @elseif (empty($module['installed'])) not-installed @endif" id="module-{{ $module['alias'] }}" data-alias="{{ $module['alias'] }}">
 	@if (!empty($module['img']))
-		@php
-			$hasBrandedThumbnail = in_array($module['author'] ?? '', ['ReplyRabbit', 'Moogento'], true)
-				&& $module['img'] === '/modules/'.$module['alias'].'/img/module-thumbnail.webp';
-		@endphp
-		<img src="{{ $module['img'] }}" @if ($hasBrandedThumbnail) style="background-color: #2674b5; border-radius: 6px; box-sizing: border-box; padding: 14px; object-fit: contain;" @endif alt="" />
+		<img src="{{ $module['img'] }}" />
 	@else
-		<img src="{{ App\Module::IMG_DEFAULT }}" alt="" />
+		<img src="{{ App\Module::IMG_DEFAULT }}" />
 	@endif
 	<div class="module-wrap">
 	    <h4>{{ App\Module::formatName($module['name']) }}@if (empty($module['installed'])) <span class="label label-lightgrey">{{ __('Not Installed') }}</span>@elseif (empty($module['active'])) <span class="label label-lightgrey">{{ __('Inactive') }}</span>@else <span class="label label-success">{{ __('Active') }}</span>@endif</h4>
